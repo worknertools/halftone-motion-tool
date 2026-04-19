@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Type Play</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>高级半调粒子生成器 Halftone Pro</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <style>
+    :root {
+      --primary-color: #000000;
+      --secondary-color: #757575;
+      --background-color: #f8f8f8;
+      --panel-background: #ffffff;
+      --text-color: #333333;
+      --spacing-unit: 16px;
+    }
+
+    body, html {
+      margin: 0; padding: 0; height: 100%; width: 100%;
+      overflow: hidden; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--background-color);
+    }
+
+    .app-container { display: flex; height: 100vh; width: 100vw; }
+
+    .sidebar {
+      width: 320px; background: var(--panel-background);
+      border-right: 1px solid #e0e0e0; display: flex;
+      flex-direction: column; overflow-y: auto; z-index: 10; flex-shrink: 0;
+      padding-top: 20px;
+    }
+
+    .panel { padding: 4px 16px 12px 16px; border-bottom: none; }
+    .panel h3 { font-size: 11px; text-transform: uppercase; color: var(--secondary-color); margin: 4px 0 10px 0; letter-spacing: 1px; }
+
+    .upload-area { background-color: #000000; padding: 16px; text-align: center; cursor: pointer; margin-bottom: 8px; }
+    .upload-label { color: #ffffff; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .upload-input { display: none; }
+
+    .control-group { margin-bottom: 16px; }
+    .label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .label-row label { font-weight: 500; font-size: 12px; color: var(--text-color); margin: 0; }
+    .value-display { font-size: 12px; font-weight: bold; color: #000; min-width: 24px; text-align: right; }
+
+    .slider-container { display: flex; align-items: center; }
+    input[type="range"] { 
+      flex: 1; height: 2px; -webkit-appearance: none; background: #e0e0e0; outline: none; margin: 10px 0;
+    }
+    input[type="range"]::-webkit-slider-thumb { 
+      -webkit-appearance: none; width: 12px; height: 12px; background: #000; border-radius: 50%; cursor: pointer; border: none;
+    }
+
+    .control-group-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; }
+    .control-group-row label { margin-bottom: 0; font-weight: 500; font-size: 12px; color: var(--text-color); white-space: nowrap; }
+    .dither-select { width: 160px; padding: 4px; border: 1px solid #ddd; font-size: 11px; outline: none; }
+    
+    .char-input { 
+      width: 100%; padding: 6px; font-size: 12px; border: 1px solid #ddd; 
+      outline: none; box-sizing: border-box; 
+    }
+    .char-input:focus { border: 1px solid #ddd; outline: none; }
+
+    .char-ctrl-wrapper { display: flex; gap: 4px; align-items: stretch; }
+    
+    .font-upload-btn { 
+      padding: 0 8px; min-width: 46px; background: #fff; border: 1px solid #ddd; cursor: pointer; 
+      display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; flex-shrink: 0;
+      gap: 2px;
+    }
+    
+    .font-info-tag {
+      display: none; align-items: center; justify-content: space-between;
+      background: #f4f4f4; padding: 4px 8px; margin-top: 6px; border-radius: 2px; font-size: 10px; color: #666;
+    }
+    .remove-font { cursor: pointer; font-weight: bold; margin-left: 8px; color: #000000; }
+
+    .mode-group { display: flex; gap: 4px; margin-bottom: 10px; }
+    .mode-btn { flex: 1; padding: 6px; font-size: 10px; border: 1px solid #000; background: #fff; cursor: pointer; font-weight: bold; text-align: center; min-height: 28px; }
+    .mode-btn.active { background: #000; color: #fff; }
+
+    .color-row { display: flex; gap: 10px; margin-bottom: 14px; }
+    .color-item { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+    .color-item label { font-size: 10px; font-weight: 800; color: #666; text-transform: uppercase; line-height: 1.4; margin-bottom: 0; display: block; }
+    .color-input-wrapper { background: #fff; border: 1px solid #ccc; padding: 4px; border-radius: 0; display: flex; align-items: center; justify-content: center; }
+    input[type="color"] { border: none; width: 100%; height: 32px; background: none; cursor: pointer; padding: 2px; }
+    
+    .panel-header { display: flex; justify-content: space-between; align-items: center; }
+    .pause-toggle-btn { background:none; border:none; color:#757575; cursor:pointer; }
+    
+    .bg-control-container { display: flex; align-items: stretch; gap: 4px; margin-top: 5px; }
+    .bg-upload-btn { flex: 1; padding: 6px; font-size: 10px; background: #fff; border: 1px dashed #ccc; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .bg-clear-btn { 
+        width: 28px; padding: 0; border: 1px solid #ccc; background: #f0f0f0; cursor: pointer; 
+        display: none; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; 
+        color: #000000; 
+    }
+
+    .action-panel { margin-top: auto; padding: 16px; margin-bottom: 30px; }
+    .export-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .export-label { font-size: 11px; font-weight: bold; color: var(--secondary-color); text-transform: uppercase; letter-spacing: 0.5px; }
+    .export-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .btn { padding: 10px; border: none; font-size: 11px; font-weight: bold; cursor: pointer; text-align: center; }
+    .btn-primary { background: #000; color: #fff; }
+    .btn:disabled { background: #555; cursor: not-allowed; }
+
+    .btn-reset { background: none; color: #757575; padding: 4px 0; font-size: 10px; border: none; cursor: pointer; }
+
+    .copyright-text { 
+      margin-top: 14px; 
+      font-size: 9px; 
+      color: #bbbbbb; 
+      font-weight: 600; 
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .main-content { flex: 1; height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+    .canvas-container { display: flex; align-items: center; justify-content: center; cursor: grab; width: 100%; height: 100%; }
+    .canvas-container:active { cursor: grabbing; }
+    canvas { display: block; max-width: 100%; max-height: 100%; }
+    .upload-icon { margin-right: 6px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+
+  <svg style="display: none;">
+    <symbol id="icon-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v13M5 10l7-7 7 7M5 20h14"/>
+    </symbol>
+  </svg>
+
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="panel">
+        <div class="upload-area">
+          <label for="fileUpload" class="upload-label">
+            <svg class="upload-icon" width="14" height="14"><use xlink:href="#icon-upload"></use></svg>
+            <span>上传文件 Upload File</span>
+          </label>
+          <input type="file" id="fileUpload" accept="image/*,video/*,.glb" class="upload-input" style="display:none;">
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="control-group">
+          <label style="font-size: 12px; font-weight:500; display:block; margin-bottom:8px;">画布比例 Ratio</label>
+          <div class="mode-group" id="ratioBtnGroup">
+            <button class="mode-btn active" data-ratio="auto" id="autoRatioBtn"></button>
+            <button class="mode-btn" data-ratio="3:4">3:4</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <label style="font-size: 12px; font-weight:500; display:block; margin-bottom:8px;">画布背景图片 Canvas BG</label>
+          <input type="file" id="bgImgUpload" accept="image/*" style="display:none;">
+          <div class="bg-control-container">
+            <button class="bg-upload-btn" onclick="document.getElementById('bgImgUpload').click()">
+              <svg class="upload-icon" width="12" height="12"><use xlink:href="#icon-upload"></use></svg>
+              上传背景图
+            </button>
+            <button id="clearBgBtn" class="bg-clear-btn" title="清除背景">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="control-group">
+          <div class="label-row">
+            <label for="gridSize">网格大小 Grid Size</label>
+            <span class="value-display" id="gridSizeVal">12</span>
+          </div>
+          <div class="slider-container"><input type="range" id="gridSize" min="4" max="40" value="12"></div>
+        </div>
+        <div class="control-group">
+          <div class="label-row">
+            <label for="elementSize">大元素大小 Element Size</label>
+            <span class="value-display" id="elementSizeVal">0.8</span>
+          </div>
+          <div class="slider-container"><input type="range" id="elementSize" min="0.1" max="1.5" step="0.05" value="0.8"></div>
+        </div>
+        <div class="control-group">
+          <div class="label-row">
+            <label for="smallRatio">小元素比例 Small Ratio</label>
+            <span class="value-display" id="smallRatioVal">0.4</span>
+          </div>
+          <div class="slider-container"><input type="range" id="smallRatio" min="0.1" max="1" step="0.05" value="0.4"></div>
+        </div>
+        <div class="control-group">
+          <div class="label-row">
+            <label for="gamma">伽玛 Gamma</label>
+            <span class="value-display" id="gammaVal">0.4</span>
+          </div>
+          <div class="slider-container"><input type="range" id="gamma" min="0.1" max="3" step="0.1" value="0.4"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h3>动态效果 Effects</h3>
+          <button id="pauseToggleBtn" class="pause-toggle-btn">
+            <svg id="pauseIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            <svg id="playIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+        </div>
+
+        <label style="font-size: 11px; color: #757575; display:block; margin-bottom:5px;">模式 Mode</label>
+        <div class="mode-group">
+          <button class="mode-btn" id="btn1Tone">1 Tone</button>
+          <button class="mode-btn active" id="btn2Tones">2 Tones</button>
+        </div>
+
+        <div class="color-row">
+            <div class="color-item">
+                <label>背景色 BG</label>
+                <div class="color-input-wrapper">
+                    <input type="color" id="bgColorPicker" value="#ffffff">
+                </div>
+            </div>
+            <div class="color-item">
+                <label>前景色 FG</label>
+                <div class="color-input-wrapper">
+                    <input type="color" id="fgColorPicker" value="#000000">
+                </div>
+            </div>
+        </div>
+
+        <div class="control-group-row">
+          <label for="shapeType">图形形状</label>
+          <select id="shapeType" class="dither-select">
+            <option value="circle">圆形 Circle</option>
+            <option value="square" selected>方形 Square</option>
+            <option value="char">字符 Character</option>
+          </select>
+        </div>
+
+        <div class="control-group" id="charInputGroup" style="display:none;">
+          <label style="font-size: 12px; font-weight:500; display:block; margin-bottom:6px;">自定义字符</label>
+          <div class="char-ctrl-wrapper">
+            <input type="text" id="customChar" class="char-input" value="A">
+            <button class="font-upload-btn" onclick="document.getElementById('fontUpload').click()">
+              <svg width="11" height="11"><use xlink:href="#icon-upload"></use></svg>
+              <span>T</span>
+            </button>
+            <input type="file" id="fontUpload" accept=".ttf,.otf" style="display:none;">
+          </div>
+          <div id="fontInfoTag" class="font-info-tag">
+            <span id="fontNameLabel">Default</span>
+            <span id="removeFontBtn" class="remove-font">✕</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel action-panel">
+        <div class="export-header">
+          <span class="export-label">导出 Export</span>
+          <button id="resetButton" class="btn btn-reset">重置 Reset</button>
+        </div>
+        <div class="export-row">
+          <button id="saveButton" class="btn btn-primary">JPG</button>
+          <button id="savePngButton" class="btn btn-primary">PNG</button>
+          <button id="saveSvgButton" class="btn btn-primary">SVG</button>
+          <button id="saveMp4Button" class="btn btn-primary">MP4</button>
+        </div>
+        <div class="copyright-text">2026 TYPE PLAY. ALL RIGHTS RESERVED.</div>
+      </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+      <div class="canvas-container" id="canvasContainer"><canvas id="halftoneCanvas"></canvas></div>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const halftoneCanvas = document.getElementById('halftoneCanvas');
+      const mainContent = document.getElementById('mainContent');
+      const canvasContainer = document.getElementById('canvasContainer');
+      const bgImgUpload = document.getElementById('bgImgUpload');
+      const clearBgBtn = document.getElementById('clearBgBtn');
+      const fileUpload = document.getElementById('fileUpload');
+      const fontUpload = document.getElementById('fontUpload');
+      const fontInfoTag = document.getElementById('fontInfoTag');
+      const fontNameLabel = document.getElementById('fontNameLabel');
+      const removeFontBtn = document.getElementById('removeFontBtn');
+      const shapeType = document.getElementById('shapeType');
+      const customChar = document.getElementById('customChar');
+      const charInputGroup = document.getElementById('charInputGroup');
+      const pauseToggleBtn = document.getElementById('pauseToggleBtn');
+      const bgColorPicker = document.getElementById('bgColorPicker');
+      const fgColorPicker = document.getElementById('fgColorPicker');
+      const autoRatioBtn = document.getElementById('autoRatioBtn');
+      
+      const controls = ['gridSize', 'elementSize', 'smallRatio', 'gamma'];
+      const params = {};
+      controls.forEach(id => {
+        params[id] = document.getElementById(id);
+        params[id + 'Val'] = document.getElementById(id + 'Val');
+      });
+
+      let currentRatio = 'auto', currentToneMode = 2, activeCustomFont = "Arial"; 
+      let imageElement = null, videoElement = null, isVideo = false, canvasBgImage = null;
+      let threeScene, threeCamera, threeRenderer, threeModel;
+      let isPaused = false, animationFrameId, currentHalftoneData = [];
+      let sourceW = 800, sourceH = 600, currentZoom = 1.0, translateX = 0, translateY = 0;
+      
+      const offscreenCanvas = document.createElement('canvas');
+      const offscreenCtx = offscreenCanvas.getContext('2d', { willReadFrequently: true });
+
+      function initThree() {
+        threeScene = new THREE.Scene(); threeScene.background = new THREE.Color(0xffffff);
+        threeCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000); threeCamera.position.z = 5;
+        threeRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        threeScene.add(new THREE.AmbientLight(0xffffff, 1.2), new THREE.DirectionalLight(0xffffff, 0.8));
+      }
+      initThree();
+
+      function getSimplifiedRatio(w, h) {
+        const target = w / h;
+        let bestW = 1, bestH = 1, minErr = 100;
+        for (let i = 1; i <= 9; i++) {
+          for (let j = 1; j <= 9; j++) {
+            let err = Math.abs(target - i / j);
+            if (err < minErr) { minErr = err; bestW = i; bestH = j; }
+          }
+        }
+        if (Math.abs(target - 16/9) < 0.05) return "16:9";
+        return `${bestW}:${bestH}`;
+      }
+
+      autoRatioBtn.innerText = getSimplifiedRatio(mainContent.clientWidth, mainContent.clientHeight);
+
+      function setupCanvasDimensions(w, h) {
+        sourceW = w; sourceH = h;
+        const containerW = mainContent.clientWidth, containerH = mainContent.clientHeight;
+        autoRatioBtn.innerText = getSimplifiedRatio(containerW, containerH);
+        
+        if (currentRatio === '3:4') {
+          mainContent.style.backgroundColor = "#e0e0e0"; 
+          const ratio = 3 / 4, scale = 0.85; 
+          let tw, th;
+          if (containerW / containerH > ratio) { th = containerH * scale; tw = th * ratio; } 
+          else { tw = containerW * scale; th = tw / ratio; }
+          halftoneCanvas.width = tw; halftoneCanvas.height = th;
+        } else {
+          mainContent.style.backgroundColor = "#ffffff";
+          halftoneCanvas.width = containerW; halftoneCanvas.height = containerH;
+        }
+        offscreenCanvas.width = halftoneCanvas.width; offscreenCanvas.height = halftoneCanvas.height;
+        currentZoom = Math.min(halftoneCanvas.width/w, halftoneCanvas.height/h, 1) * 0.8;
+        translateX = 0; translateY = 0;
+      }
+
+      function getProcessedSourceData() {
+        const tw = halftoneCanvas.width, th = halftoneCanvas.height;
+        offscreenCtx.fillStyle = "#ffffff"; 
+        offscreenCtx.fillRect(0, 0, tw, th);
+        offscreenCtx.save(); 
+        offscreenCtx.translate(tw/2 + translateX, th/2 + translateY); 
+        offscreenCtx.scale(currentZoom, currentZoom);
+        if (isVideo && videoElement) offscreenCtx.drawImage(videoElement, -videoElement.videoWidth/2, -videoElement.videoHeight/2);
+        else if (threeModel) { threeRenderer.setSize(800, 800); threeRenderer.render(threeScene, threeCamera); offscreenCtx.drawImage(threeRenderer.domElement, -400, -400, 800, 800); }
+        else if (imageElement) offscreenCtx.drawImage(imageElement, -imageElement.width/2, -imageElement.height/2);
+        offscreenCtx.restore(); 
+        return offscreenCtx.getImageData(0, 0, tw, th).data;
+      }
+
+      function draw() {
+        const ctx = halftoneCanvas.getContext('2d', { alpha: false }), cw = halftoneCanvas.width, ch = halftoneCanvas.height;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        if (canvasBgImage) ctx.drawImage(canvasBgImage, 0, 0, cw, ch);
+        else { ctx.fillStyle = bgColorPicker.value; ctx.fillRect(0, 0, cw, ch); }
+        if (!imageElement && !videoElement && !threeModel) return;
+        
+        const data = getProcessedSourceData();
+        const gAdj = parseFloat(params.gamma.value);
+        const step = parseInt(params.gridSize.value);
+        const lSize = step * parseFloat(params.elementSize.value);
+        const sSize = step * parseFloat(params.smallRatio.value);
+        const shape = shapeType.value;
+        const chars = customChar.value || 'A';
+
+        ctx.fillStyle = fgColorPicker.value; 
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        let charCounter = 0;
+        let newHalftoneData = [];
+
+        // 优化循环范围，确保填满边缘且无白边
+        for (let y = 0; y < ch; y += step) {
+          for (let x = 0; x < cw; x += step) {
+            // 采样点位于网格中心
+            const sampleX = Math.min(Math.floor(x + step / 2), cw - 1);
+            const sampleY = Math.min(Math.floor(y + step / 2), ch - 1);
+            const i = (sampleY * cw + sampleX) * 4;
+            
+            let b = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+            b = 255 * Math.pow(b / 255, gAdj);
+            
+            let size = 0;
+            if (currentToneMode === 2) { 
+              if (b < 100) size = lSize; 
+              else if (b < 220) size = sSize; 
+            } else { 
+              if (b < 160) size = sSize; 
+            }
+            
+            if (size > 0.5) {
+              const cx = x + step / 2, cy = y + step / 2;
+              if (shape === "square") { 
+                ctx.fillRect(cx - size / 2, cy - size / 2, size, size); 
+              } else if (shape === "circle") { 
+                ctx.beginPath(); ctx.arc(cx, cy, size / 2, 0, Math.PI * 2); ctx.fill(); 
+              } else if (shape === "char") { 
+                ctx.font = `bold ${size}px ${activeCustomFont}`; 
+                ctx.fillText(chars[charCounter % chars.length], cx, cy); 
+                charCounter++; 
+              }
+              newHalftoneData.push({cx, cy, size});
+            }
+          }
+        }
+        currentHalftoneData = newHalftoneData;
+      }
+
+      function renderLoop() { if (isPaused) return; if (threeModel) threeModel.rotation.y += 0.01; draw(); animationFrameId = requestAnimationFrame(renderLoop); }
+
+      controls.forEach(id => {
+        params[id].oninput = () => { params[id + 'Val'].innerText = params[id].value; if (isPaused) draw(); };
+      });
+
+      canvasContainer.addEventListener('wheel', (e) => { e.preventDefault(); currentZoom = Math.max(0.05, Math.min(currentZoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), 10)); if (isPaused) draw(); }, { passive: false });
+
+      fontUpload.addEventListener('change', function(e) {
+        const file = e.target.files[0]; if (!file) return;
+        const fontName = "CF_" + Date.now();
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const fontFace = new FontFace(fontName, event.target.result);
+          fontFace.load().then((loaded) => {
+            document.fonts.add(loaded); activeCustomFont = fontName;
+            fontNameLabel.textContent = file.name; fontInfoTag.style.display = 'flex';
+            if (isPaused) draw();
+          }).catch(e => alert("字体格式不支持"));
+        };
+        reader.readAsArrayBuffer(file);
+      });
+      removeFontBtn.onclick = () => { activeCustomFont = "Arial"; fontInfoTag.style.display = 'none'; fontUpload.value = ""; if (isPaused) draw(); };
+
+      shapeType.onchange = () => { charInputGroup.style.display = shapeType.value === 'char' ? 'block' : 'none'; if (isPaused) draw(); };
+      customChar.oninput = () => { if (isPaused) draw(); };
+      bgColorPicker.oninput = () => { if (isPaused) draw(); };
+      fgColorPicker.oninput = () => { if (isPaused) draw(); };
+
+      document.querySelectorAll('#ratioBtnGroup .mode-btn').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('#ratioBtnGroup .mode-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active'); currentRatio = btn.dataset.ratio;
+          setupCanvasDimensions(sourceW, sourceH); if (isPaused) draw();
+        };
+      });
+
+      let isDragging = false, lastX, lastY;
+      canvasContainer.onmousedown = (e) => { isDragging = true; lastX = e.clientX; lastY = e.clientY; };
+      window.onmousemove = (e) => { if (!isDragging) return; translateX += (e.clientX - lastX); translateY += (e.clientY - lastY); lastX = e.clientX; lastY = e.clientY; if (isPaused) draw(); };
+      window.onmouseup = () => isDragging = false;
+
+      bgImgUpload.onchange = (e) => {
+        const file = e.target.files[0]; if(!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => { canvasBgImage = new Image(); canvasBgImage.src = event.target.result; canvasBgImage.onload = () => { clearBgBtn.style.display = 'flex'; if (isPaused) draw(); }; };
+        reader.readAsDataURL(file);
+      };
+      clearBgBtn.onclick = () => { canvasBgImage = null; bgImgUpload.value = ""; clearBgBtn.style.display = 'none'; if (isPaused) draw(); };
+      pauseToggleBtn.onclick = () => { isPaused = !isPaused; document.getElementById('pauseIcon').style.display = isPaused ? 'none' : 'block'; document.getElementById('playIcon').style.display = isPaused ? 'block' : 'none'; if (isPaused && videoElement) videoElement.pause(); if (!isPaused) { if (videoElement) videoElement.play(); renderLoop(); } };
+
+      fileUpload.onchange = (e) => { 
+        const file = e.target.files[0]; if (!file) return; const url = URL.createObjectURL(file); 
+        cancelAnimationFrame(animationFrameId); if (threeModel) threeScene.remove(threeModel); 
+        if (videoElement) { videoElement.pause(); videoElement.src = ""; videoElement = null; } 
+        imageElement = null; isVideo = false; isPaused = false; 
+        if (file.name.toLowerCase().endsWith('.glb')) { 
+          new THREE.GLTFLoader().load(url, (gltf) => { threeModel = gltf.scene; threeScene.add(threeModel); const box = new THREE.Box3().setFromObject(threeModel); threeModel.position.sub(box.getCenter(new THREE.Vector3())); setupCanvasDimensions(800, 800); renderLoop(); }); 
+        } else if (file.type.startsWith('video/')) { 
+          isVideo = true; videoElement = document.createElement('video'); videoElement.src = url; videoElement.muted = true; videoElement.loop = true; videoElement.setAttribute('playsinline', ''); videoElement.play(); videoElement.onloadedmetadata = () => { setupCanvasDimensions(videoElement.videoWidth, videoElement.videoHeight); renderLoop(); }; 
+        } else { imageElement = new Image(); imageElement.src = url; imageElement.onload = () => { setupCanvasDimensions(imageElement.width, imageElement.height); renderLoop(); }; } 
+      };
+
+      document.getElementById('btn1Tone').onclick = () => { currentToneMode = 1; document.getElementById('btn1Tone').classList.add('active'); document.getElementById('btn2Tones').classList.remove('active'); if(isPaused) draw(); };
+      document.getElementById('btn2Tones').onclick = () => { currentToneMode = 2; document.getElementById('btn2Tones').classList.add('active'); document.getElementById('btn1Tone').classList.remove('active'); if(isPaused) draw(); };
+      
+      function exportHighRes(type) {
+        const targetLongEdge = 4960;
+        const targetShortEdge = 3508;
+        const cw = halftoneCanvas.width;
+        const ch = halftoneCanvas.height;
+        const currentLong = Math.max(cw, ch);
+        const currentShort = Math.min(cw, ch);
+        const scale = Math.max(targetShortEdge / currentShort, targetLongEdge / currentLong);
+        const ew = Math.floor(cw * scale);
+        const eh = Math.floor(ch * scale);
+        
+        const expCanvas = document.createElement('canvas');
+        expCanvas.width = ew; expCanvas.height = eh;
+        const ctx = expCanvas.getContext('2d');
+        
+        if (type === 'jpg') {
+            if (canvasBgImage) { ctx.drawImage(canvasBgImage, 0, 0, ew, eh); } 
+            else { ctx.fillStyle = bgColorPicker.value; ctx.fillRect(0, 0, ew, eh); }
+        } else { ctx.clearRect(0, 0, ew, eh); }
+        
+        ctx.fillStyle = fgColorPicker.value;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const shape = shapeType.value;
+        const chars = customChar.value || 'A';
+        let charCounter = 0;
+        
+        for (let pt of currentHalftoneData) {
+            const scx = pt.cx * scale; const scy = pt.cy * scale; const ssize = pt.size * scale;
+            if (shape === "square") { ctx.fillRect(scx - ssize/2, scy - ssize/2, ssize, ssize); } 
+            else if (shape === "circle") { ctx.beginPath(); ctx.arc(scx, scy, ssize/2, 0, Math.PI * 2); ctx.fill(); } 
+            else if (shape === "char") { ctx.font = `bold ${ssize}px ${activeCustomFont}`; ctx.fillText(chars[charCounter % chars.length], scx, scy); charCounter++; }
+        }
+        
+        const link = document.createElement('a');
+        if (type === 'png') { link.download = 'halftone_HD.png'; link.href = expCanvas.toDataURL('image/png'); } 
+        else { link.download = 'halftone_HD.jpg'; link.href = expCanvas.toDataURL('image/jpeg', 0.95); }
+        link.click();
+      }
+
+      document.getElementById('saveButton').onclick = () => exportHighRes('jpg');
+      document.getElementById('savePngButton').onclick = () => exportHighRes('png');
+
+      document.getElementById('saveSvgButton').onclick = () => { 
+        let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${halftoneCanvas.width}" height="${halftoneCanvas.height}"><rect width="100%" height="100%" fill="${bgColorPicker.value}"/><g fill="${fgColorPicker.value}">`; 
+        for (let pt of currentHalftoneData) { if (shapeType.value === "square") svg += `<rect x="${(pt.cx - pt.size/2).toFixed(1)}" y="${(pt.cy - pt.size/2).toFixed(1)}" width="${pt.size.toFixed(1)}" height="${pt.size.toFixed(1)}"/>`; else svg += `<circle cx="${pt.cx.toFixed(1)}" cy="${pt.cy.toFixed(1)}" r="${(pt.size/2).toFixed(1)}"/>`; } 
+        const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([svg+'</g></svg>'], {type:"image/svg+xml"})); link.download = 'halftone.svg'; link.click(); 
+      };
+
+      document.getElementById('saveMp4Button').onclick = () => { 
+        const btn = document.getElementById('saveMp4Button'); 
+        const capture = halftoneCanvas.captureStream || halftoneCanvas.mozCaptureStream;
+        if (!capture) return; 
+        if (isVideo && videoElement) videoElement.currentTime = 0;
+        const chunks = []; 
+        const stream = capture.call(halftoneCanvas, 30); 
+        const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' }); 
+        recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); }; 
+        recorder.onstop = () => { 
+            const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' })); link.download = 'halftone.mp4'; link.click(); 
+            btn.textContent = "MP4"; btn.disabled = false;
+        }; 
+        recorder.start(); btn.disabled = true;
+        const start = Date.now(); 
+        const timer = setInterval(() => { 
+            const elapsed = Date.now() - start;
+            const p = Math.min(Math.floor((elapsed / 5000) * 100), 100); 
+            btn.textContent = `${p}%`; 
+            if (p >= 100) { clearInterval(timer); recorder.stop(); } 
+        }, 100); 
+      };
+      
+      document.getElementById('resetButton').onclick = () => {
+        cancelAnimationFrame(animationFrameId);
+        if (videoElement) { videoElement.pause(); videoElement.src = ""; videoElement = null; }
+        if (threeModel) { threeScene.remove(threeModel); threeModel = null; }
+        imageElement = null; canvasBgImage = null; currentRatio = 'auto'; currentToneMode = 2; activeCustomFont = "Arial"; isPaused = false; translateX = 0; translateY = 0; currentZoom = 1.0;
+        params.gridSize.value = 12; params.gridSizeVal.innerText = 12;
+        params.elementSize.value = 0.8; params.elementSizeVal.innerText = 0.8;
+        params.smallRatio.value = 0.4; params.smallRatioVal.innerText = 0.4;
+        params.gamma.value = 0.4; params.gammaVal.innerText = 0.4;
+        bgColorPicker.value = "#ffffff"; fgColorPicker.value = "#000000";
+        shapeType.value = "square"; charInputGroup.style.display = 'none'; customChar.value = "A";
+        document.getElementById('btn2Tones').classList.add('active');
+        document.getElementById('btn1Tone').classList.remove('active');
+        document.querySelectorAll('#ratioBtnGroup .mode-btn').forEach(b => b.classList.remove('active'));
+        autoRatioBtn.classList.add('active'); 
+        autoRatioBtn.innerText = getSimplifiedRatio(mainContent.clientWidth, mainContent.clientHeight);
+        fontInfoTag.style.display = 'none'; clearBgBtn.style.display = 'none';
+        document.getElementById('pauseIcon').style.display = 'block'; document.getElementById('playIcon').style.display = 'none';
+        initDemo();
+      };
+
+      function initDemo() { 
+        isVideo = true; videoElement = document.createElement('video'); videoElement.src = "https://i.imgur.com/5PrJCc2.mp4"; videoElement.crossOrigin = "anonymous"; videoElement.muted = true; videoElement.loop = true; videoElement.setAttribute('playsinline', ''); videoElement.play(); 
+        videoElement.onloadedmetadata = () => { setupCanvasDimensions(videoElement.videoWidth, videoElement.videoHeight); renderLoop(); }; 
+      }
+      initDemo();
+      window.addEventListener('resize', () => { setupCanvasDimensions(sourceW, sourceH); if (isPaused) draw(); });
+    });
+  </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
